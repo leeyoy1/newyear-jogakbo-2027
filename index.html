@@ -126,7 +126,7 @@ textarea{height:168px;line-height:1.6;resize:vertical}
   <button id="read" class="main" hidden>편지 읽기</button>
   <button id="make" hidden>나도 카드 보내기</button>
   <button id="again" hidden>처음부터 다시</button>
-  <button id="snd">노래 끄기</button>
+  <button id="snd">노래 켜기</button>
 </footer>
 
 <dialog id="letter" aria-label="새해 편지">
@@ -168,11 +168,13 @@ addEventListener("hashchange",()=>location.reload());
 let ac,out,mute=false,awake=false,step=0,nextT=0;
 const TUNE=[392,440,392,440,523,587,523,587,659,587,659,523,440,392];
 function boot(){ // 브라우저는 사람이 한 번 누른 뒤에만 소리를 허락한다
-  if(!ac){ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:1.7;out.connect(ac.destination);setInterval(play,100)}
-  if(ac.state!="running"&&!document.hidden)ac.resume()}
+  if(!ac){if(navigator.audioSession)navigator.audioSession.type="playback"; // 아이폰의 무음 스위치가 켜져 있어도 들리게
+    ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:3;const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=8;out.connect(c).connect(ac.destination);ac.onstatechange=label;setInterval(play,100)}
+  if(ac.state!="running")ac.resume().catch(()=>{});label()}
+const sounding=()=>ac?.state=="running"&&!mute,label=()=>$("#snd").textContent=sounding()?"노래 끄기":"노래 켜기";
 function tone(f,at,g,len=1.1,type="sine"){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;
   a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(g,at+.006);a.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(a).connect(out);o.start(at);o.stop(at+len)}
-const bell=(f,at,g,len)=>{tone(f,at,g,len);tone(f*3,at,g*.16,len*.35)};
+const bell=(f,at,g,len)=>{tone(f,at,g,len);tone(f*2,at,g*.3,len*.6);tone(f*4,at,g*.14,len*.3)};
 function pluck(f,t=0,g=.3){try{boot();bell(f*2,ac.currentTime+t,g*.6)}catch{}}
 /* 노래: 이 카드를 위해 지은 열여섯 마디. 해님이 자는 동안은 느린 자장가, 깨면 같은 가락이 신나게 */
 const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11},hz=(n,o)=>440*2**((N[n]+12*(o-4)-9)/12);
@@ -181,11 +183,11 @@ const SONG="E5 G5 E5 G5 C6. G5.|A5 C6 A5 G5 E5...|F5 A5 F5 A5 C6. A5.|G5 F5 E5 D
 const CHORD={C:["C3","G4","E4"],A:["A2","E4","C4"],F:["F2","A4","C4"],G:["G2","B4","D4"]},BARS=[..."CCAAFFGGCCAAFGCCFFCCGGCCFFCCFGCC"]; // 반 마디마다 하나
 function play(){if(ac.state!="running")return;if(nextT<ac.currentTime)nextT=ac.currentTime+.1;
   while(nextT<ac.currentTime+.5){const u=awake?.235:.4,k=step%8,m=SONG[step],c=CHORD[BARS[step>>2]].map(x=>hz(x[0],+x[1]));
-    if(m)bell(awake?m[0]:m[0]/2,nextT,awake?.15:.11,Math.max(.9,m[1]*u*1.5));
+    if(m)bell(m[0],nextT,awake?.15:.12,Math.max(.9,m[1]*u*1.5));
     if(awake){if(k%4==0)tone(c[0],nextT,.16,.5,"triangle");if(k%4==2){tone(c[1],nextT,.05,.3);tone(c[2],nextT,.05,.3)}}
-    else tone(c[[0,2,1,2][k%4]]*(k%4?1:2),nextT,.045,1.2);
+    else tone(c[[0,2,1,2][k%4]]*(k%4?1:2),nextT,.06,1.2);
     nextT+=u;step=(step+1)%SONG.length}}
-for(const n of["click","pointerup","keydown"])addEventListener(n,()=>{try{boot()}catch{}});
+for(const n of["pointerdown","pointerup","touchend","click","keydown"])addEventListener(n,e=>{if(e.target.id!="snd"&&!sounding())try{boot()}catch{}});
 document.addEventListener("visibilitychange",()=>{if(ac)document.hidden?ac.suspend():ac.resume()}); // 다른 화면으로 가면 멈춘다
 
 /* ---------- 조각보 ---------- */
@@ -327,7 +329,7 @@ let quick=false;
 $("#knot").onclick=untie;$("#up").onclick=rise;$("#again").onclick=()=>location.reload();
 $("#one").onclick=()=>{const p=PCS.find(q=>!q.done&&!q.hold);p&&place(p)};
 $("#skip").onclick=()=>{quick=true;pluck(523);PCS.forEach(p=>place(p,true))};
-$("#snd").onclick=e=>{mute=!mute;e.target.textContent=mute?"노래 켜기":"노래 끄기";try{boot();out.gain.value=mute?0:1.7}catch{}};
+$("#snd").onclick=()=>{mute=sounding();try{boot();out.gain.value=mute?0:3}catch{}label()};
 $$(".cloud").forEach(c=>c.onclick=()=>{c.classList.add("on","talk");pluck(659,0,.15);pluck(523,.12,.15);setTimeout(()=>c.classList.remove("talk"),1100)});
 let drag=null;const sc=$("#scene");
 sc.addEventListener("pointerdown",e=>{if(stage=="sun")drag=[e.clientY,d]});

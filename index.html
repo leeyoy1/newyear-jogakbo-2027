@@ -93,10 +93,10 @@ footer{position:fixed;z-index:3;bottom:max(16px,env(safe-area-inset-bottom));lef
 .sunup .sun{transform:translateY(-40%)}
 .wool{fill:#fffaf2}.risen .lit .wool,.cloud.on .wool{fill:#ffc3ca}.line{stroke:#e58aa0;stroke-width:7;fill:none}
 .aw,.woke .zz{opacity:0}.woke .aw{opacity:1}
-.cloud .nap{transition:opacity .2s}.cloud.on .nap{opacity:0}.cloud .baa{opacity:0;transform:translateY(14px);transition:.25s}.cloud.talk .baa{opacity:1;transform:none}
+.cloud .nap{transition:opacity .2s}.cloud.on .nap{opacity:0}.baa{opacity:0;transform:translateY(14px);transition:.25s}.talk .baa{opacity:1;transform:none}
 #party{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 #party svg{position:absolute;top:-40px;animation:fall linear both}@keyframes fall{to{transform:translateY(110vh) rotate(300deg)}}
-.cloud{pointer-events:auto;cursor:pointer}
+.cloud,.lamb{pointer-events:auto;cursor:pointer}.lamb.talk{animation:hop .5s ease-out}
 body:not(.risen) .cloud{animation:drift 7s ease-in-out infinite alternate}
 @keyframes drift{to{translate:22px 0}}
 .cloud .me{transform:scale(0);transform-box:fill-box;transform-origin:50% 50%;transition:transform .45s cubic-bezier(.3,1.8,.5,1)}
@@ -189,7 +189,7 @@ let ac,out,mute=false;
 // 자는 동안은 소고와 방울만 얹은 판, 해님이 깨면 힘찬 변주. 재생기를 새로 만들면 아이폰이 막으므로 하나로 곡만 바꾼다
 const song=new Audio("seollal-light.mp3?4");song.loop=true;song.preload="auto";song.onplay=song.onpause=()=>label();
 const next=new Audio("seollal-full.mp3?6");next.preload="auto"; // 미리 받아 두기만 한다
-const baa=i=>{if(mute)return;const a=new Audio("baa.mp3?2");a.preservesPitch=false;a.playbackRate=[1,.86,1.12][i%3];a.play().catch(()=>{})};
+const baa=i=>{if(mute)return;const a=new Audio("baa.mp3?2");a.preservesPitch=false;a.playbackRate=[1,.86,1.12,.86,1.12][i];a.play().catch(()=>{})};
 const TUNE=[392,440,392,440,523,587,523,587,659,587,659,523,440,392];
 function boot(){ // 브라우저는 사람이 한 번 누른 뒤에만 소리를 허락한다
   if(!ac){ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:1;out.connect(ac.destination)}
@@ -230,7 +230,7 @@ const head=(x,y,s,i=0)=>`<g transform="translate(${x} ${y}) scale(${s})"><g fill
   <g class="wool" stroke="#e58aa0" stroke-width="2.5"><circle cx="-15" cy="-21" r="11"/><circle cx="15" cy="-21" r="11"/><circle cy="-25" r="13"/></g>
   <path d="M-25-13c-13-8-20 6-11 9 6 2 9-5 4-6M25-13c13-8 20 6 11 9-6 2-9-5-4-6" fill="none" stroke="#ffbe3d" stroke-width="5.5" stroke-linecap="round"/></g>`;
 const puffs=[[-34,4,27],[-14,-17,27],[16,-19,28],[37,-2,26],[34,20,24],[0,20,31],[-33,21,22],[-60,8,10]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
-const sheep=(x,y,s,extra="",i=0)=>`<g transform="translate(${x} ${y}) scale(${s})"><g ${extra}><path d="M-30 38v17M-10 40v17M14 40v17M32 38v17" stroke="#a0676a" stroke-width="13" stroke-linecap="round"/><g class="line">${puffs}</g><g class="wool">${puffs}</g>${head(26,2,.95,i)}</g></g>`;
+const sheep=(x,y,s,extra="",i=0,more="")=>`<g transform="translate(${x} ${y}) scale(${s})"><g ${extra}><path d="M-30 38v17M-10 40v17M14 40v17M32 38v17" stroke="#a0676a" stroke-width="13" stroke-linecap="round"/><g class="line">${puffs}</g><g class="wool">${puffs}</g>${head(26,2,.95,i)}${more}</g></g>`;
 const face=(p,i)=>`<polygon class="edge" points="${p.pts}" fill="${p.color}" stroke="${p.color}" stroke-width="10" stroke-linejoin="round"/><polygon points="${p.pts}" fill="url(#weave)"/><polygon points="${p.seam}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>`+(p.area==4?sheep(-4,-2,.78):kao(p.ic[0],p.ic[1]-2,.74,i));
 
 const puz=$("#puzzle");
@@ -278,18 +278,19 @@ const hump=(cx,w,top,c,i)=>cut(`M${cx-w/2} 660V${top+w/2}A${w/2} ${w/2} 0 0 1 ${
 const tree=(x,y,s,i)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 10v-90" stroke="#b98068" stroke-width="24" stroke-linecap="round"/><g fill="#6fcf9f" stroke="#fffdf6" stroke-width="8"><circle cx="-38" cy="-105" r="46"/><circle cx="38" cy="-105" r="46"/><circle cy="-150" r="54"/></g><g fill="#6fcf9f"><circle cx="-38" cy="-105" r="42"/><circle cx="38" cy="-105" r="42"/><circle cy="-150" r="50"/></g>${[[-52,-128],[50,-124],[0,-184],[-8,-82]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="9" fill="#ff7f9b"/>`).join("")}${kao(0,-126,1.25,i)}</g>`;
 const bush=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-150 90C-170-10-90-60-40-50 0-110 90-90 100-40 170-30 165 50 150 90z" fill="#7fd6a4" stroke="#fffdf6" stroke-width="8" stroke-linejoin="round"/>
   ${[[-98,14],[-42,-14],[38,-46],[104,16],[36,40],[-46,58]].map(([a,b],k)=>`<g transform="translate(${a} ${b})" fill="${k%2?"#ff7f9f":"#ffa3bd"}">${[0,1,2,3,4].map(n=>`<circle cx="${(13*Math.sin(n*1.2566)).toFixed(1)}" cy="${(-13*Math.cos(n*1.2566)).toFixed(1)}" r="11"/>`).join("")}<circle r="8" fill="#ffe07a"/></g>`).join("")}</g>`;
+const BAA=`<g class="baa"><path d="M-70-128h100a22 22 0 0 1 0 50h-34l-14 18-6-18h-46a22 22 0 0 1 0-50z" fill="#fff"/><text x="-20" y="-93" text-anchor="middle" font-family="Jua,sans-serif" font-size="34" fill="#d6355e">메에!</text></g>`,lamb=(x,y,s,c,i)=>sheep(x,y,s,`class="lamb ${c}" role="button" aria-label="풀밭 양"`,i,`<g transform="translate(8 -48) scale(${1.1/s}) translate(24 60)">${BAA}</g>`);
 const TAP=`<g id="tap" transform="translate(52 78)"><circle class="ring" cx="-6" cy="-36" r="30" fill="none" stroke="#fff" stroke-width="8"/><g class="hand"><g transform="rotate(-14)"><path d="M-12 14V-26a12 12 0 0 1 24 0V-4a11 11 0 0 1 20 2 10 10 0 0 1 18 4V26c0 20-13 32-32 32H6C-8 58-15 50-21 40L-35 18a10 10 0 0 1 17-11z" fill="#fffdf6" stroke="#d6355e" stroke-width="6" stroke-linejoin="round"/>${kao(15,28,.62)}</g><text x="64" y="30" font-family="Jua,sans-serif" font-size="44" fill="#d6355e" stroke="#fff" stroke-width="10" stroke-linejoin="round" paint-order="stroke">콕!</text></g></g>`;
 const cloud=(x,y,s,n)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="cloud" role="button" aria-label="구름 ${n}"><path class="me" d="M-46 44v36M-18 48v36M18 48v36M46 44v36" stroke="#a0676a" stroke-width="18" stroke-linecap="round"/>
   <path class="wool" stroke="#f2a9ba" stroke-width="5" d="M-84 40a30 30 0 0 1-8-58 34 34 0 0 1 44-30 48 48 0 0 1 82-10 36 36 0 0 1 56 28 32 32 0 0 1 6 66q-22 14-44 2-22 14-46 2-24 12-46 0-22 12-44 0z"/>
   <g class="nap">${nap(0,2,1.5)}</g><g class="me awake">${head(34,2,1.5,n)}</g>
-  <g class="baa"><path d="M-70-128h100a22 22 0 0 1 0 50h-34l-14 18-6-18h-46a22 22 0 0 1 0-50z" fill="#fff"/><text x="-20" y="-93" text-anchor="middle" font-family="Jua,sans-serif" font-size="34" fill="#d6355e">메에!</text></g>${n==1?TAP:""}</g></g>`;
+  ${BAA}${n==1?TAP:""}</g></g>`;
 const lay=(r,h,g,cls="lit")=>`<div class="lay" style="--r:${r};--h:${h}"><svg class="${cls}" viewBox="0 0 1000 ${h*1000}">${g}</svg></div>`;
 const waves=(y0,n,c)=>Array.from({length:n},(_,k)=>`<path d="M${(k%2)*50} ${y0+k*42}${"q25-26 50 0t50 0".repeat(10-k%2)}" fill="none" stroke="${c}" stroke-width="5" stroke-opacity=".55"/>`).join("");
 const flap=k=>`<div class="cloth flap f${k}"><div class="lining"></div><svg viewBox="0 0 ${B} ${B}"><use href="#cloth" width="${B}" height="${B}"/></svg></div>`;
 
 $("#yaw").innerHTML=`<div class="cloth lining"></div>
 <div id="floor" class="lit"><svg viewBox="0 0 1000 1000"><defs>${patch("pg",["#a5dfa8","#cdeb9d","#8fd8b5","#ffeaa0","#b5e6b2","#9adf9f"])}${patch("ph",["#8fdcc0","#bdeaa8","#7fd2bb","#fff0ac","#a2e3c8"])}${patch("pb",["#a9c8f7","#c4dcfb","#94b8f2","#cfc2f5","#b4d4fa"])}${patch("pr",["#d9bdf5","#ffc4d8","#c6b0f0","#ffd9cf","#cfc0f7"])}
-  <clipPath id="skyc"><rect width="1000" height="1000"/></clipPath></defs><rect width="1000" height="1000" fill="url(#pg)"/><rect width="1000" height="230" fill="#86cdf2"/></svg></div>
+  <clipPath id="skyc"><rect width="1000" height="1000"/></clipPath></defs><rect width="1000" height="1000" fill="url(#pg)"/><rect width="1000" height="230" fill="#7cc8f0"/></svg></div>
 <div id="wall"><svg viewBox="0 0 1000 1000" clip-path="url(#skyc)"><defs><linearGradient id="sn" x2="0" y2="1"><stop stop-color="#4a4c96"/><stop offset=".6" stop-color="#8a7cc4"/><stop offset="1" stop-color="#e3a5cb"/></linearGradient><linearGradient id="sd" x2="0" y2="1"><stop stop-color="#a8dcfb"/><stop offset=".4" stop-color="#ffe0e6"/><stop offset=".7" stop-color="#fff3c4"/></linearGradient></defs>
   <rect width="1000" height="1000" fill="url(#sn)"/>${Array.from({length:34},(_,i)=>`<circle cx="${(i*283+60)%980+10}" cy="${(i*157+40)%520+20}" r="${2+i%3}" fill="#fff3d0"/>`).join("")}
   <circle cx="520" cy="150" r="66" fill="#fff0b3"/>${nap(520,146,1.7)}
@@ -298,12 +299,12 @@ $("#yaw").innerHTML=`<div class="cloth lining"></div>
   <div id="cover"><svg viewBox="0 0 1000 1000"><rect width="1000" height="1000" fill="#fff6e6"/><rect width="1000" height="1000" fill="url(#weave)"/><rect x="50" y="50" width="900" height="900" rx="60" fill="none" stroke="#ff9db5" stroke-width="16" stroke-linecap="round" stroke-dasharray="1 34"/>${sheep(500,410,4.2)}<text x="500" y="800" text-anchor="middle" font-family="Jua,sans-serif" font-size="120" fill="#d6355e">2027 새해</text></svg></div></div>
 ${lay(.05,1,`<g><circle cx="500" cy="640" r="196" fill="#ffe08a" opacity=".35"/>${Array.from({length:12},(_,i)=>`<circle cx="${(500+118*Math.cos(i*Math.PI/6)).toFixed(1)}" cy="${(640+118*Math.sin(i*Math.PI/6)).toFixed(1)}" r="33" fill="#ffc94d"/>`).join("")}<circle cx="500" cy="640" r="116" fill="#ff8f6b" stroke="#fffdf6" stroke-width="7"/>
   <g class="zz">${nap(500,606,2.9)}<text x="640" y="520" font-family="Jua,sans-serif" font-size="62" fill="#fff">z</text><text x="686" y="462" font-family="Jua,sans-serif" font-size="84" fill="#fff">Z</text></g><g class="aw awake">${kao(500,632,2.9,3)}</g></g>`,"sun")}
-${lay(.1,.36,cut("M0 14Q250-8 500 12T1000 10V360H0z","#7cc8f0")+waves(60,7,"#ffffff")+`<g class="aw">${[0,1,2,3,4,5].map(k=>`<path d="M${440-k*10} ${40+k*46}h${120+k*20}" stroke="#fff3b8" stroke-width="16" stroke-linecap="round"/>`).join("")}</g>`)}
+${lay(.1,.36,`<path d="M0 14Q250-8 500 12T1000 10V360H0z" fill="#7cc8f0"/><path d="M0 14Q250-8 500 12T1000 10" fill="none" stroke="#fffdf6" stroke-width="9"/>`+waves(60,7,"#ffffff")+`<g class="aw">${[[500,42,46],[452,68,20],[548,76,26],[505,102,34],[466,132,15],[540,138,19],[496,168,27],[532,198,14],[470,206,17],[508,234,23],[472,266,13],[534,272,16],[500,304,20]].map(([x,y,w])=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${4+w/9}" fill="#fff4c4" opacity=".9"/>`).join("")}</g>`)}
 ${lay(.24,.66,hump(352,150,330,"url(#pb)",1)+hump(150,280,110,"url(#pb)",2)+hump(640,150,340,"url(#pr)",3)+hump(850,290,90,"url(#pr)",4))}
 ${lay(.36,1,cloud(200,170,1.05,1)+cloud(820,340,.85,2),"")}
 ${lay(.48,.42,cut("M0 420V150Q180 60 340 190T640 330 1000 270V420z","url(#ph)")+tree(70,160,.72,5)+tree(275,205,.6,6))}
 ${lay(.56,1,cloud(800,140,.72,3),"")}
-${lay(.68,.32,cut("M0 320V250Q240 260 430 210T780 90 1000 130V320z","url(#pg)")+tree(925,128,.8,7)+sheep(715,40,1.5,"",2)+sheep(480,140,.95,'class="hopper"',4))}
+${lay(.68,.32,cut("M0 320V250Q240 260 430 210T780 90 1000 130V320z","url(#pg)")+tree(925,128,.8,7)+lamb(715,40,1.5,"",2)+lamb(480,140,.95,"hopper",4))}
 ${lay(.92,.24,cut("M0 240V150Q200 190 420 205T760 195 1000 140V240z","url(#ph)")+bush(130,130,.85)+bush(880,130,.8))}
 ${[1,2,3,4].map(flap).join("")}
 <button id="knot" aria-label="리본 풀기"><svg viewBox="0 0 400 400"><g stroke="#fff" stroke-width="7" stroke-linejoin="round">
@@ -346,7 +347,7 @@ $("#knot").onclick=untie;$("#again").onclick=()=>location.reload();
 $("#one").onclick=()=>{const p=PCS.find(q=>!q.done&&!q.hold);p&&place(p)};
 $("#skip").onclick=()=>{quick=true;pluck(523);PCS.forEach(p=>place(p,true))};
 $("#snd").onclick=()=>{mute=!song.paused;mute?song.pause():sing();try{boot();out.gain.value=mute?0:1}catch{}};
-$$(".cloud").forEach((c,i)=>c.onclick=()=>{document.body.classList.add("poked");c.classList.add("on","talk");baa(i);setTimeout(()=>c.classList.remove("talk"),1100)});
+$$(".cloud,.lamb").forEach((c,i)=>c.onclick=()=>{document.body.classList.add("poked");c.classList.add("on","talk");baa(i);setTimeout(()=>c.classList.remove("talk"),1100)});
 addEventListener("pointermove",e=>{if(stage=="risen")$("#yaw").style.transform=`rotateZ(${((e.clientX/innerWidth-.5)*-14).toFixed(2)}deg)`});
 
 /* ---------- 편지 읽기와 쓰기 ---------- */

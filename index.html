@@ -165,28 +165,31 @@ if(location.hash.length>1)try{card=dec(location.hash.slice(1))}catch{broken=true
 addEventListener("hashchange",()=>location.reload());
 
 /* ---------- 소리: 모두 코드로 낸다. 조각을 놓을 때마다 아리랑 첫머리를 한 음씩 ---------- */
-let ac,out,mute=false,awake=false,step=0,nextT=0;
+let ac,out,mute=false,awake=false,step=126,nextT=0;
 const TUNE=[392,440,392,440,523,587,523,587,659,587,659,523,440,392];
 function boot(){ // 브라우저는 사람이 한 번 누른 뒤에만 소리를 허락한다
   if(!ac){if(navigator.audioSession)navigator.audioSession.type="playback"; // 아이폰의 무음 스위치가 켜져 있어도 들리게
-    ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:3;const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=8;out.connect(c).connect(ac.destination);ac.onstatechange=label;setInterval(play,100)}
+    ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:2.6;const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=8;out.connect(c).connect(ac.destination);ac.onstatechange=label;setInterval(play,100)}
   if(ac.state!="running")ac.resume().catch(()=>{});label()}
 const sounding=()=>ac?.state=="running"&&!mute,label=()=>$("#snd").textContent=sounding()?"노래 끄기":"노래 켜기";
 function tone(f,at,g,len=1.1,type="sine"){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;
   a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(g,at+.006);a.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(a).connect(out);o.start(at);o.stop(at+len)}
 const bell=(f,at,g,len)=>{tone(f,at,g,len);tone(f*2,at,g*.3,len*.6);tone(f*4,at,g*.14,len*.3)};
 function pluck(f,t=0,g=.3){try{boot();bell(f*2,ac.currentTime+t,g*.6)}catch{}}
-/* 노래: 이 카드를 위해 지은 열여섯 마디. 해님이 자는 동안은 느린 자장가, 깨면 같은 가락이 신나게 */
-const N={C:0,D:2,E:4,F:5,G:7,A:9,B:11},hz=(n,o)=>440*2**((N[n]+12*(o-4)-9)/12);
-const SONG="E5 G5 E5 G5 C6. G5.|A5 C6 A5 G5 E5...|F5 A5 F5 A5 C6. A5.|G5 F5 E5 D5 D5. R.|E5 G5 E5 G5 C6. G5.|A5 B5 C6 D6 E6...|D6 C6 A5. B5 A5 G5.|C6. G5 E5 C5. R.|A5. C6 A5 F5. A5.|G5. C6 G5 E5...|F5 G5 F5 D5 B4. D5.|E5 F5 G5 A5 G5...|A5 A5 C6. D6 C6 A5.|G5 G5 C6. E6...|D6 C6 A5 C6 B5. D6.|C6... R..."
-  .split("|").flatMap(b=>{const a=Array(8).fill(null);let p=0;for(const [,n,o,d] of b.matchAll(/([A-GR])(\d?)(\.*)/g)){if(n!="R")a[p]=[hz(n,+o),d.length+1];p+=d.length+1}console.assert(p==8,"마디 길이가 어긋났다",b);return a});
-const CHORD={C:["C3","G4","E4"],A:["A2","E4","C4"],F:["F2","A4","C4"],G:["G2","B4","D4"]},BARS=[..."CCAAFFGGCCAAFGCCFFCCGGCCFFCCFGCC"]; // 반 마디마다 하나
+/* 노래: 권리가 풀린 새해 민요 둘을 오르골로 엮었다. 음표 뒤의 점 하나가 반 박, b는 내린 시.
+   자는 동안은 올드 랭 사인(스코틀랜드), 깨면 노스 갈란(웨일스 섣달그믐 노래, 「덱 더 홀스」의 원곡) */
+const N={C:0,D:2,E:4,F:5,G:7,A:9,b:10,B:11},hz=(n,o)=>440*2**((N[n]+12*(o-4)-9)/12);
+const score=(notes,chords)=>({chords,notes:notes.split("|").flatMap(b=>{const a=Array(8).fill(null);let p=0;
+  for(const [,n,o,d] of b.matchAll(/([A-Gb])(\d)(\.*)/g)){a[p]=[hz(n,+o),d.length+1];p+=d.length+1}console.assert(p==8,"마디 길이가 어긋났다",b);return a})});
+const NIGHT=score("F4.. F4 F4. A4.|G4.. F4 G4. A4.|F4.. F4 A4. C5.|D5..... D5.|C5.. A4 A4. F4.|G4.. F4 G4. A4.|F4.. D4 D4. C4.|F4..... D5.|C5.. A4 A4. F4.|G4.. F4 G4. D5.|C5.. A4 A4. C5.|D5..... F5.|C5.. A4 A4. F4.|G4.. F4 G4. A4.|F4.. D4 D4. C4.|F4..... C4.","FFCCFFbbFFCCbCFFFFCCFFbbFFCCbCFF"),
+  FA="C5.. b4 A4. G4.|F4. G4. A4. F4.|G4 A4 b4 G4 A4.. G4|F4. E4. F4...",DAY=score(FA+"|"+FA+"|G4.. A4 b4. G4.|A4.. b4 C5. G4.|A4 B4 C5. D5 E5 F5.|E5. D5. C5...|C5.. b4 A4. G4.|F4. G4. A4. F4.|D5 D5 D5 D5 C5.. b4|A4. G4. F4...","FFFFCFCFFFFFCFCFCCFCFDGCFFFFbFCF");
+const CHORD={C:["C3","G4","E4"],D:["D3","F4","A4"],F:["F2","A4","C4"],G:["G2","B4","D4"],b:["b2","D4","F4"]}; // 반 마디마다 하나
 function play(){if(ac.state!="running")return;if(nextT<ac.currentTime)nextT=ac.currentTime+.1;
-  while(nextT<ac.currentTime+.5){const u=awake?.235:.4,k=step%8,m=SONG[step],c=CHORD[BARS[step>>2]].map(x=>hz(x[0],+x[1]));
-    if(m)bell(m[0],nextT,awake?.15:.12,Math.max(.9,m[1]*u*1.5));
+  while(nextT<ac.currentTime+.5){const S=awake?DAY:NIGHT,u=awake?.2:.4,k=step%8,m=S.notes[step],c=CHORD[S.chords[step>>2]].map(x=>hz(x[0],+x[1]));
+    if(m)bell(m[0]*2,nextT,awake?.15:.12,Math.max(.9,m[1]*u*1.5));
     if(awake){if(k%4==0)tone(c[0],nextT,.16,.5,"triangle");if(k%4==2){tone(c[1],nextT,.05,.3);tone(c[2],nextT,.05,.3)}}
     else tone(c[[0,2,1,2][k%4]]*(k%4?1:2),nextT,.06,1.2);
-    nextT+=u;step=(step+1)%SONG.length}}
+    nextT+=u;step=(step+1)%128}}
 for(const n of["pointerdown","pointerup","touchend","click","keydown"])addEventListener(n,e=>{if(e.target.id!="snd"&&!sounding())try{boot()}catch{}});
 document.addEventListener("visibilitychange",()=>{if(ac)document.hidden?ac.suspend():ac.resume()}); // 다른 화면으로 가면 멈춘다
 
@@ -329,7 +332,7 @@ let quick=false;
 $("#knot").onclick=untie;$("#up").onclick=rise;$("#again").onclick=()=>location.reload();
 $("#one").onclick=()=>{const p=PCS.find(q=>!q.done&&!q.hold);p&&place(p)};
 $("#skip").onclick=()=>{quick=true;pluck(523);PCS.forEach(p=>place(p,true))};
-$("#snd").onclick=()=>{mute=sounding();try{boot();out.gain.value=mute?0:3}catch{}label()};
+$("#snd").onclick=()=>{mute=sounding();try{boot();out.gain.value=mute?0:2.6}catch{}label()};
 $$(".cloud").forEach(c=>c.onclick=()=>{c.classList.add("on","talk");pluck(659,0,.15);pluck(523,.12,.15);setTimeout(()=>c.classList.remove("talk"),1100)});
 let drag=null;const sc=$("#scene");
 sc.addEventListener("pointerdown",e=>{if(stage=="sun")drag=[e.clientY,d]});

@@ -167,11 +167,11 @@ addEventListener("hashchange",()=>location.reload());
 /* ---------- 소리: 모두 코드로 낸다. 조각을 놓을 때마다 아리랑 첫머리를 한 음씩 ---------- */
 let ac,out,mute=false;
 // 자는 동안은 소고와 방울만 얹은 판, 해님이 깨면 풍물 편곡. 재생기를 새로 만들면 아이폰이 막으므로 하나로 곡만 바꾼다
-const song=new Audio("seollal-light.mp3");song.loop=true;song.preload="auto";song.onplay=song.onpause=()=>label();
-const next=new Audio("seollal-full.mp3");next.preload="auto"; // 미리 받아 두기만 한다
+const song=new Audio("seollal-light.mp3?2");song.loop=true;song.preload="auto";song.onplay=song.onpause=()=>label();
+const next=new Audio("seollal-full.mp3?2");next.preload="auto"; // 미리 받아 두기만 한다
 const TUNE=[392,440,392,440,523,587,523,587,659,587,659,523,440,392];
 function boot(){ // 브라우저는 사람이 한 번 누른 뒤에만 소리를 허락한다
-  if(!ac){ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:2;out.connect(ac.destination)}
+  if(!ac){ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:1;out.connect(ac.destination)}
   if(ac.state!="running")ac.resume().catch(()=>{})}
 const label=()=>$("#snd").textContent=song.paused?"노래 켜기":"노래 끄기",sing=()=>{if(!mute&&song.paused)song.play().catch(()=>{})};
 function tone(f,at,g,len=1.1,type="sine"){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;
@@ -320,7 +320,7 @@ let quick=false;
 $("#knot").onclick=untie;$("#up").onclick=rise;$("#again").onclick=()=>location.reload();
 $("#one").onclick=()=>{const p=PCS.find(q=>!q.done&&!q.hold);p&&place(p)};
 $("#skip").onclick=()=>{quick=true;pluck(523);PCS.forEach(p=>place(p,true))};
-$("#snd").onclick=()=>{mute=!song.paused;mute?song.pause():sing();try{boot();out.gain.value=mute?0:2}catch{}};
+$("#snd").onclick=()=>{mute=!song.paused;mute?song.pause():sing();try{boot();out.gain.value=mute?0:1}catch{}};
 $$(".cloud").forEach(c=>c.onclick=()=>{c.classList.add("on","talk");pluck(659,0,.15);pluck(523,.12,.15);setTimeout(()=>c.classList.remove("talk"),1100)});
 let drag=null;const sc=$("#scene");
 sc.addEventListener("pointerdown",e=>{if(stage=="sun")drag=[e.clientY,d]});

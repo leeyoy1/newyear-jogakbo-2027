@@ -17,12 +17,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
 <style>
-:root{--d:0;--W:300px;--S:calc(var(--W)*1.1);--ink:#4b3340;--paper:#fffaf3;--red:#d6355e}
+:root{--W:300px;--S:calc(var(--W)*1.1);--ink:#4b3340;--paper:#fffaf3;--red:#d6355e}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden}
 body{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#fff;background:#5c5fa6 radial-gradient(circle at 22px 22px,#ffffff2e 0 3px,transparent 4px) 0 0/76px 76px;word-break:keep-all;-webkit-tap-highlight-color:transparent}
-#dawn{position:fixed;inset:0;opacity:var(--d);background:linear-gradient(#ffb0c6,#ffcdbd 40%,#ffeec4 75%,#ffe0c2)}
+#dawn{position:fixed;inset:0;opacity:0;background:linear-gradient(#ffb0c6,#ffcdbd 40%,#ffeec4 75%,#ffe0c2)}
 h1,h2,button,label{font-family:Jua,"Gowun Dodum","Malgun Gothic",sans-serif;font-weight:400}
 button{font-size:17px;min-height:46px;padding:8px 20px;border:0;border-radius:99px;background:#fff;color:#7a2f52;cursor:pointer;box-shadow:0 4px 0 #0000001f;transition:transform .12s}
 button:active{transform:translateY(3px)}
@@ -86,11 +86,13 @@ footer{position:fixed;z-index:3;bottom:max(16px,env(safe-area-inset-bottom));lef
 #cover{transform:translateZ(-1px) rotateX(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .open #wall,.open .lay{transform:translateZ(3px) rotateX(-90deg)}
 .open .lay{opacity:1}
-/* 해가 뜨기 전에는 어둡다 */
-.lit{filter:brightness(calc(.7 + .3*var(--d))) saturate(calc(.85 + .15*var(--d)))}
-#sun{transform:translateY(calc(var(--d)*-400px))}
-.wool{fill:#fffaf2;fill:color-mix(in srgb,#fffaf2,#ff9fb0 calc(var(--d)*60%))}.line{stroke:#e58aa0;stroke-width:7;fill:none}
-.zz{opacity:calc(1 - var(--d)*3)}.aw{opacity:calc(var(--d)*3 - 1)}
+/* 해돋이: 카드가 열리는 동안 겹치므로 다시 그리지 않고, 그려 둔 층의 밝기와 자리만 바꾼다. 그림이 달라지는 것(눈 뜨기, 물비늘, 양털)은 한 번에 바꾼다 */
+#dawn,#day,.lit,.sun{transition:opacity 2s .5s ease-in-out,filter 2s .5s ease-in-out,transform 2s .5s ease-in-out;will-change:opacity,filter,transform}
+.lit{filter:brightness(.7) saturate(.85)}.sunup .lit{filter:brightness(1) saturate(1)}
+#day{opacity:0;transform:translateZ(.3px)}.sunup #day,.sunup #dawn{opacity:1}
+.sunup .sun{transform:translateY(-40%)}
+.wool{fill:#fffaf2}.risen .lit .wool,.cloud.on .wool{fill:#ffc3ca}.line{stroke:#e58aa0;stroke-width:7;fill:none}
+.aw,.woke .zz{opacity:0}.woke .aw{opacity:1}
 .cloud .nap{transition:opacity .2s}.cloud.on .nap{opacity:0}.cloud .baa{opacity:0;transform:translateY(14px);transition:.25s}.cloud.talk .baa{opacity:1;transform:none}
 #party{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 #party svg{position:absolute;top:-40px;animation:fall linear both}@keyframes fall{to{transform:translateY(110vh) rotate(300deg)}}
@@ -105,8 +107,12 @@ body:not(.risen) .hopper{animation:none}
 @keyframes hop{50%{translate:0 -20px}}
 
 dialog{margin:auto;width:min(620px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;padding:0;border:0;border-radius:28px;color:var(--ink);background:var(--paper);box-shadow:0 18px 60px #0008}
-dialog::backdrop{background:#5a2a5a88}
+dialog::backdrop{background:#5a2a5a88;animation:dim .6s}@keyframes dim{from{opacity:0}}
 dialog[open]{animation:rise .5s ease-out}
+dialog,dialog::backdrop{transition:opacity .35s,display .35s allow-discrete,overlay .35s allow-discrete}dialog:not([open]),dialog:not([open])::backdrop{opacity:0} /* 닫을 때 서서히 걷힌다 */
+/* 보자기에서 처음 나올 때: 작게 솟아올랐다가 펼쳐진다 */
+#letter.first[open]{animation:pop 1.3s cubic-bezier(.3,.7,.3,1)}@keyframes pop{0%{opacity:0;transform:translateY(12vh) scale(.2)}18%{opacity:1}45%{transform:translateY(-9vh) scale(.42) rotate(-5deg)}58%{transform:translateY(-9vh) scale(.42) rotate(4deg)}}
+#letter.first #lmake{display:none}#letter.first [data-close]{background:var(--red);color:#fff}
 .band{display:block;width:100%;height:34px}
 .in{padding:26px clamp(20px,6vw,48px) 28px}
 dialog button{background:#ffe3ea;color:#a3204a}
@@ -133,8 +139,7 @@ textarea{height:168px;line-height:1.6;resize:vertical}
 <footer>
   <button id="one">한 조각 맞추기</button>
   <button id="skip">바로 풀기</button>
-  <button id="up" class="main" hidden>해님 깨우기</button>
-  <button id="read" class="main" hidden>편지 읽기</button>
+  <button id="read" class="main" hidden>편지 다시 읽기</button>
   <button id="make" hidden>나도 카드 보내기</button>
   <button id="again" hidden>처음부터 다시</button>
   <button id="snd">노래 켜기</button>
@@ -143,7 +148,7 @@ textarea{height:168px;line-height:1.6;resize:vertical}
 <dialog id="letter" aria-label="새해 편지">
   <svg class="band" preserveAspectRatio="none" aria-hidden="true"></svg>
   <div class="in"><p id="lto"></p><p id="lbody"></p><p id="lfrom"></p>
-  <div class="row"><button id="lmake" class="main" style="background:var(--red);color:#fff">나도 카드 보내기</button><button data-close>편지 닫기</button></div><p class="note">노래 「설날」, 윤극영 작사·작곡</p></div>
+  <div class="row"><button id="lmake" class="main" style="background:var(--red);color:#fff">나도 카드 보내기</button><button data-close id="lclose">편지 닫기</button></div><p class="note">노래 「설날」, 윤극영 작사·작곡</p></div>
 </dialog>
 
 <dialog id="maker" aria-labelledby="mt">
@@ -283,11 +288,12 @@ $("#yaw").innerHTML=`<div class="cloth lining"></div>
 <div id="wall"><svg viewBox="0 0 1000 1000" clip-path="url(#skyc)"><defs><linearGradient id="sn" x2="0" y2="1"><stop stop-color="#4a4c96"/><stop offset=".6" stop-color="#8a7cc4"/><stop offset="1" stop-color="#e3a5cb"/></linearGradient><linearGradient id="sd" x2="0" y2="1"><stop stop-color="#a8dcfb"/><stop offset=".4" stop-color="#ffe0e6"/><stop offset=".7" stop-color="#fff3c4"/></linearGradient></defs>
   <rect width="1000" height="1000" fill="url(#sn)"/>${Array.from({length:34},(_,i)=>`<circle cx="${(i*283+60)%980+10}" cy="${(i*157+40)%520+20}" r="${2+i%3}" fill="#fff3d0"/>`).join("")}
   <circle cx="520" cy="150" r="66" fill="#fff0b3"/>${nap(520,146,1.7)}
-  <rect width="1000" height="1000" fill="url(#sd)" style="opacity:var(--d)"/><rect x="10" y="10" width="980" height="980" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 24"/></svg>
+  <rect x="10" y="10" width="980" height="980" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 24"/></svg>
+  <svg id="day" viewBox="0 0 1000 1000"><rect width="1000" height="1000" fill="url(#sd)"/><rect x="10" y="10" width="980" height="980" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 24"/></svg>
   <div id="cover"><svg viewBox="0 0 1000 1000"><rect width="1000" height="1000" fill="#fff6e6"/><rect width="1000" height="1000" fill="url(#weave)"/><rect x="50" y="50" width="900" height="900" rx="60" fill="none" stroke="#ff9db5" stroke-width="16" stroke-linecap="round" stroke-dasharray="1 34"/>${sheep(500,410,4.2)}<text x="500" y="800" text-anchor="middle" font-family="Jua,sans-serif" font-size="120" fill="#d6355e">2027 새해</text></svg></div></div>
-${lay(.05,1,`<g id="sun"><circle cx="500" cy="640" r="196" fill="#ffe08a" opacity=".35"/>${Array.from({length:12},(_,i)=>`<circle cx="${(500+118*Math.cos(i*Math.PI/6)).toFixed(1)}" cy="${(640+118*Math.sin(i*Math.PI/6)).toFixed(1)}" r="33" fill="#ffc94d"/>`).join("")}<circle cx="500" cy="640" r="116" fill="#ff8f6b" stroke="#fffdf6" stroke-width="7"/>
-  <g class="zz">${nap(500,606,2.9)}<text x="640" y="520" font-family="Jua,sans-serif" font-size="62" fill="#fff">z</text><text x="686" y="462" font-family="Jua,sans-serif" font-size="84" fill="#fff">Z</text></g><g class="aw awake">${kao(500,632,2.9,3)}</g></g>`,"")}
-${lay(.1,.36,cut("M0 14Q250-8 500 12T1000 10V360H0z","#7cc8f0")+waves(60,7,"#ffffff")+`<g style="opacity:var(--d)">${[0,1,2,3,4,5].map(k=>`<path d="M${440-k*10} ${40+k*46}h${120+k*20}" stroke="#fff3b8" stroke-width="16" stroke-linecap="round"/>`).join("")}</g>`)}
+${lay(.05,1,`<g><circle cx="500" cy="640" r="196" fill="#ffe08a" opacity=".35"/>${Array.from({length:12},(_,i)=>`<circle cx="${(500+118*Math.cos(i*Math.PI/6)).toFixed(1)}" cy="${(640+118*Math.sin(i*Math.PI/6)).toFixed(1)}" r="33" fill="#ffc94d"/>`).join("")}<circle cx="500" cy="640" r="116" fill="#ff8f6b" stroke="#fffdf6" stroke-width="7"/>
+  <g class="zz">${nap(500,606,2.9)}<text x="640" y="520" font-family="Jua,sans-serif" font-size="62" fill="#fff">z</text><text x="686" y="462" font-family="Jua,sans-serif" font-size="84" fill="#fff">Z</text></g><g class="aw awake">${kao(500,632,2.9,3)}</g></g>`,"sun")}
+${lay(.1,.36,cut("M0 14Q250-8 500 12T1000 10V360H0z","#7cc8f0")+waves(60,7,"#ffffff")+`<g class="aw">${[0,1,2,3,4,5].map(k=>`<path d="M${440-k*10} ${40+k*46}h${120+k*20}" stroke="#fff3b8" stroke-width="16" stroke-linecap="round"/>`).join("")}</g>`)}
 ${lay(.24,.66,hump(352,150,330,"url(#pb)",1)+hump(150,280,110,"url(#pb)",2)+hump(640,150,340,"url(#pr)",3)+hump(850,290,90,"url(#pr)",4))}
 ${lay(.36,1,cloud(200,170,1.05,1)+cloud(820,340,.85,2),"")}
 ${lay(.48,.42,cut("M0 420V150Q180 60 340 190T640 330 1000 270V420z","url(#ph)")+tree(70,160,.72,5)+tree(275,205,.6,6))}
@@ -302,10 +308,10 @@ ${[1,2,3,4].map(flap).join("")}
 $$(".band").forEach(s=>{s.setAttribute("viewBox","0 0 620 34");s.innerHTML=Array.from({length:13},(_,i)=>`<rect x="${i*48}" width="48" height="34" fill="${PCS[i].color}"/><rect x="${i*48+4}" y="4" width="40" height="26" fill="none" rx="8" stroke="#fff" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>`).join("")});
 
 /* ---------- 차례: 조각보, 매듭, 해, 편지 ---------- */
-const world=$("#world"),show=(...ids)=>["one","skip","up","read","make","again"].forEach(i=>$("#"+i).hidden=!ids.includes(i));
+const world=$("#world"),show=(...ids)=>["one","skip","read","make","again"].forEach(i=>$("#"+i).hidden=!ids.includes(i));
 const pose=(x,y,s,t)=>world.style.transform=`translate(${x}px,${y}px) scale(${s}) rotateX(${t}deg)`;
 const cssW=()=>parseFloat(root.style.getPropertyValue("--W"));
-let stage="puzzle",d=0;
+let stage="puzzle";
 async function wrap(){ // 맞춘 조각보 자리에 똑같은 크기의 입체 보자기를 겹쳐 놓고 바꿔친다
   stage="wrap";show();await wait(450);
   const m=puz.getScreenCTM(),k=B*m.a,cx=m.e+(bx+B/2)*m.a,cy=m.f+(by+B/2)*m.d;
@@ -314,33 +320,29 @@ async function wrap(){ // 맞춘 조각보 자리에 똑같은 크기의 입체 
   puz.style.opacity=0;setTimeout(()=>puz.hidden=true,300);puz.style.pointerEvents="none";
   pose(0,0,1,0);say($("#title").textContent,"리본을 톡 눌러 풀어 주세요");stage="tied";
   if(quick)untie()}
-async function untie(){if(stage!="tied")return;stage="open";[392,523,659].forEach((f,i)=>pluck(f,i*.12,.2));$("#guide").textContent="";
+async function untie(){if(stage!="tied")return;stage="letter";[392,523,659].forEach((f,i)=>pluck(f,i*.12,.2));$("#guide").textContent="";
   world.classList.add("untied");await wait(2150);
-  world.classList.add("open");tilt();await wait(1900);
-  stage="sun";show("up");say("쉿, 해님이 아직 자요","해님을 위로 끌어 올려 깨워 주세요")}
+  const L=$("#letter"),shut=new Promise(r=>L.addEventListener("close",r,{once:true})); // 편지를 닫아야 카드가 일어선다
+  L.classList.add("first");$("#lclose").textContent="해님 깨우기";[523,659,784].forEach((f,i)=>pluck(f,i*.1,.2));L.showModal();await shut;
+  stage="open";world.classList.add("open");tilt();say("해님, 일어나세요!","");
+  song.src=next.src;if(!mute)song.play().catch(()=>label()); // 변주는 북이 몰아치며 열려, 해가 다 뜰 때 터진다
+  document.body.classList.add("sunup");await wait(1500);document.body.classList.add("woke");await wait(1000);
+  L.classList.remove("first");$("#lclose").textContent="편지 닫기"; // 걷히는 동안 단추가 바뀌어 비치지 않게 나중에
+  risen()}
 const tilt=()=>pose(0,cssW()*.48,1,72);
-addEventListener("resize",()=>{if(["open","sun","risen"].includes(stage))tilt()});
-const setD=v=>{d=Math.min(1,Math.max(0,v));root.style.setProperty("--d",d.toFixed(3))};
-function rise(){if(stage!="sun")return;stage="rising";show();song.src=next.src;if(!mute)song.play().catch(()=>label()); // 변주는 북이 몰아치며 열려, 해가 다 뜰 때 터진다
-  const a=d,t0=performance.now(),T=calm?1:2200*(1-a)+300;
-  (function f(t){const k=Math.min(1,Math.max(0,(t-t0)/T));setD(a+(1-a)*(1-(1-k)**2));k<1?requestAnimationFrame(f):risen()})(t0)}
+addEventListener("resize",()=>{if(["open","risen"].includes(stage))tilt()});
 async function risen(){stage="risen";document.body.classList.add("risen");say("새해 복 많이 받으세요!","");party();show("read","make","again");
   await wait(700);for(const c of $$(".cloud")){c.classList.add("on");await wait(420)}
   $("#guide").textContent="구름인 줄 알았죠? 양이에요!"}
 function party(){if(calm)return;const c=["#ff6d92","#ffd35f","#8dbff2","#bb9eeb","#8edcc2"];
   $("#party").innerHTML=Array.from({length:34},(_,i)=>`<svg viewBox="0 0 24 24" width="${16+i*7%18}" height="${16+i*7%18}" style="left:${i*37%100}%;animation-duration:${3+i*13%30/10}s;animation-delay:${i*11%18/10}s"><path fill="${c[i%5]}" d="${i%3?"M12 21C2 14 2 4 8 4c3 0 4 3 4 3s1-3 4-3c6 0 6 10-4 17z":"M12 2l3 7 7 .6-5.400 4.800 1.700 7.200L12 17.700 5.700 21.600l1.700-7.200L2 9.600 9 9z"}"/></svg>`).join("");setTimeout(()=>$("#party").textContent="",8500)}
 let quick=false;
-$("#knot").onclick=untie;$("#up").onclick=rise;$("#again").onclick=()=>location.reload();
+$("#knot").onclick=untie;$("#again").onclick=()=>location.reload();
 $("#one").onclick=()=>{const p=PCS.find(q=>!q.done&&!q.hold);p&&place(p)};
 $("#skip").onclick=()=>{quick=true;pluck(523);PCS.forEach(p=>place(p,true))};
 $("#snd").onclick=()=>{mute=!song.paused;mute?song.pause():sing();try{boot();out.gain.value=mute?0:1}catch{}};
 $$(".cloud").forEach((c,i)=>c.onclick=()=>{c.classList.add("on","talk");baa(i);setTimeout(()=>c.classList.remove("talk"),1100)});
-let drag=null;const sc=$("#scene");
-sc.addEventListener("pointerdown",e=>{if(stage=="sun")drag=[e.clientY,d]});
-addEventListener("pointermove",e=>{
-  if(drag&&stage=="sun"){setD(drag[1]+(drag[0]-e.clientY)/(cssW()*.55));if(d>.82){drag=null;rise()}}
-  else if(stage=="risen"||stage=="sun")$("#yaw").style.transform=`rotateZ(${((e.clientX/innerWidth-.5)*-14).toFixed(2)}deg)`});
-for(const n of["pointerup","pointercancel"])addEventListener(n,()=>{drag=null;if(d>.5)rise()});
+addEventListener("pointermove",e=>{if(stage=="risen")$("#yaw").style.transform=`rotateZ(${((e.clientX/innerWidth-.5)*-14).toFixed(2)}deg)`});
 
 /* ---------- 편지 읽기와 쓰기 ---------- */
 $("#lto").textContent=card[0];$("#lbody").textContent=card[1];$("#lfrom").textContent=card[2];

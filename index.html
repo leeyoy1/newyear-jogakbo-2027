@@ -168,8 +168,8 @@ addEventListener("hashchange",()=>location.reload());
 let ac,out,mute=false;
 // 자는 동안은 소고와 방울만 얹은 판, 해님이 깨면 힘찬 변주. 재생기를 새로 만들면 아이폰이 막으므로 하나로 곡만 바꾼다
 const song=new Audio("seollal-light.mp3?4");song.loop=true;song.preload="auto";song.onplay=song.onpause=()=>label();
-const next=new Audio("seollal-full.mp3?5");next.preload="auto"; // 미리 받아 두기만 한다
-const baa=i=>{if(mute)return;const a=new Audio("baa.mp3");a.preservesPitch=false;a.playbackRate=[1,.86,1.12][i%3];a.play().catch(()=>{})};
+const next=new Audio("seollal-full.mp3?6");next.preload="auto"; // 미리 받아 두기만 한다
+const baa=i=>{if(mute)return;const a=new Audio("baa.mp3?2");a.preservesPitch=false;a.playbackRate=[1,.86,1.12][i%3];a.play().catch(()=>{})};
 const TUNE=[392,440,392,440,523,587,523,587,659,587,659,523,440,392];
 function boot(){ // 브라우저는 사람이 한 번 누른 뒤에만 소리를 허락한다
   if(!ac){ac=new AudioContext();out=ac.createGain();out.gain.value=mute?0:1;out.connect(ac.destination)}

@@ -253,7 +253,7 @@ puz.innerHTML=`<defs><pattern id="weave" width="5" height="5" patternUnits="user
   <symbol id="cloth" viewBox="0 0 ${B} ${B}">${PCS.map(p=>`<g transform="translate(${p.cx} ${p.cy})">${face(p,0)}</g>`).join("")}</symbol></defs>
   <g id="board"><rect id="frame" x="-9" y="-9" width="${B+18}" height="${B+18}" rx="20" fill="#fff8ee" stroke="#ff9db5" stroke-dasharray="2 10" stroke-linecap="round" stroke-width="5"/>
   ${PCS.map(p=>`<polygon transform="translate(${p.cx} ${p.cy})" points="${p.pts}" fill="${p.color}" fill-opacity=".42" stroke="${p.color}" stroke-opacity=".9" stroke-width="2" stroke-dasharray="4 5" stroke-linejoin="round"/>`).join("")}</g>
-  <g id="tray">${PCS.map((p,i)=>`<g class="pc" data-i="${i}" tabindex="0" role="button" aria-label="${p.name} 조각 놓기"><polygon class="sh" points="${p.pts}" fill="#2d2a66" stroke="#2d2a66" stroke-width="10" stroke-linejoin="round" opacity=".28" transform="translate(3 6)"/>${face(p,i)}</g>`).join("")}</g>`;
+  <g id="tray">${PCS.map((p,i)=>`<g class="pc" data-i="${i}" tabindex="0" role="button" aria-label="${p.name} 조각 놓기"><polygon points="${p.pts}" fill="transparent" stroke="transparent" stroke-width="34"/><polygon class="sh" points="${p.pts}" fill="#2d2a66" stroke="#2d2a66" stroke-width="10" stroke-linejoin="round" opacity=".28" transform="translate(3 6)"/>${face(p,i)}</g>`).join("")}</g>`;
 const els=$$(".pc");let bx=0,by=0,left=PCS.length,busy=false;
 const put=(p,x,y,s=1,a=0)=>{p.x=x;p.y=y;p.el.style.transform=`translate(${x}px,${y}px) rotate(${a}deg) scale(${s})`};
 PCS.forEach((p,i)=>{p.el=els[i];p.tilt=(i*37%11)-5});
@@ -261,19 +261,19 @@ PCS.forEach((p,i)=>{p.el=els[i];p.tilt=(i*37%11)-5});
 // 남은 조각을 빈자리에 선반처럼 줄지어 놓는다. 다 들어갈 때까지 조금씩 줄인다
 function shelve(list,X,Y,W,H){for(let s=1;;s-=.04){const out=[];let x=0,y=0,rh=0;
   for(const p of list){const w=p.w*s+16,h=p.h*s+16;if(x+w>W&&x){x=0;y+=rh;rh=0}out.push([p,x+w/2,y+h/2]);x+=w;rh=Math.max(rh,h)}
-  if(y+rh<=H||s<.3){const pad=Math.max(0,(H-y-rh)/2);out.forEach(([p,a,b])=>{p.home=[X+a,Y+b+pad,s];if(!p.done)put(p,...p.home,p.tilt)});return}}}
+  if(y+rh<=H||s<.3){const pad=Math.max(0,(H-y-rh)/2);out.forEach(([p,a,b])=>{p.home=[X+a,Y+b+pad,s];if(!p.done)put(p,...p.home,p.tilt)});return s}}}
 function layout(){const w=innerWidth,h=innerHeight;root.style.setProperty("--W",Math.min(w*.86,h*.55)+"px");
   if(puz.hidden)return;const top=$("header").getBoundingClientRect().bottom+8;puz.style.top=top+"px";puz.style.height=$("footer").getBoundingClientRect().top-top-8+"px";
   const r=puz.getBoundingClientRect(),asp=r.width/r.height,list=[...PCS].sort((a,b)=>b.h-a.h||b.w-a.w);let VW,VH;
   if(asp>1.05){VH=450;VW=Math.max(VH*asp,740);VH=VW/asp;bx=(VW-B)/2;by=(VH-B)/2;const side=Math.min(bx-24,330);
     shelve(list.filter((_,i)=>i%2==0),bx-side-16,by,side,B);shelve(list.filter((_,i)=>i%2),bx+B+16,by,side,B)}
-  else{VW=500;VH=VW/asp;bx=(VW-B)/2;by=14;shelve(list,8,by+B+18,VW-16,VH-by-B-26)}
+  else{by=14;const tray=v=>shelve(list,8,by+B+18,v-16,v/asp-by-B-26);VW=[500,530,560,590,620].reduce((a,v)=>tray(v)/v>tray(a)/a*1.02?v:a);VH=VW/asp;bx=(VW-B)/2;tray(VW)} // 조각이 가장 크게 보이는 너비를 고른다
   puz.setAttribute("viewBox",`0 0 ${VW} ${VH}`);$("#board").setAttribute("transform",`translate(${bx} ${by})`);
   PCS.forEach(p=>p.done&&put(p,bx+p.cx,by+p.cy))}
 addEventListener("resize",layout);
 
 const say=(t,g)=>{$("#title").textContent=t;$("#guide").textContent=g};
-const count=()=>$("#guide").textContent=`조각 친구 ${left}개를 제자리에 데려다주세요`;
+const count=()=>$("#guide").textContent=`조각 친구 ${left}개를 톡 누르거나 끌어 주세요`;
 function place(p,quiet){if(p.done)return;p.done=true;p.el.classList.add("done");p.el.removeAttribute("tabindex");$("#tray").prepend(p.el);put(p,bx+p.cx,by+p.cy);
   if(!quiet)pluck(TUNE[PCS.length-left],0,.16);left--;count();if(!left)wrap()}
 const at=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(puz.getScreenCTM().inverse());
@@ -281,9 +281,9 @@ els.forEach((el,i)=>{const p=PCS[i];
   el.addEventListener("keydown",e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();const n=PCS.find(q=>!q.done&&q!=p);place(p);n?.el.focus()}});
   el.addEventListener("pointerdown",e=>{if(p.done||p.hold||e.button)return;e.preventDefault();p.hold=true;el.classList.add("hold");$("#tray").append(el);el.setPointerCapture(e.pointerId);
     const lift=e.pointerType=="touch"?30:0,o=at(e),dx=p.x-o.x,dy=p.y-o.y-lift; // 손가락에 가리지 않게 조금 위로 띄운다
-    const mv=v=>{const q=at(v);put(p,q.x+dx,q.y+dy)};mv(e);
-    const end=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);p.hold=false;el.classList.remove("hold");
-      if(p.done)return;Math.hypot(p.x-bx-p.cx,p.y-by-p.cy)<38?place(p):put(p,...p.home,p.tilt)};
+    let far=0;const mv=v=>{far=Math.max(far,Math.hypot(v.clientX-e.clientX,v.clientY-e.clientY));const q=at(v);put(p,q.x+dx,q.y+dy)};mv(e);
+    const end=v=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);p.hold=false;el.classList.remove("hold");
+      if(p.done)return;(far<8&&v.type=="pointerup")||Math.hypot(p.x-bx-p.cx,p.y-by-p.cy)<38?place(p):put(p,...p.home,p.tilt)};
     el.addEventListener("pointermove",mv);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end)})});
 
 /* ---------- 입체 카드의 그림 ---------- */
@@ -366,10 +366,10 @@ async function risen(){stage="risen";const B=document.body.classList,G=t=>$("#gu
   B.add("dressed");G("양들이 세배를 올려요");await wait(500);await bar();
   B.add("bow");await wait(3200);B.remove("bow");baa(3);
   B.add("gift");G("복주머니를 톡 눌러 덕담을 받으세요")}
-const LUCK=["미뤄 둔 여행을 떠나게 될 거예요","잠이 달고 아침이 가벼운 한 해가 될 거예요","뜻밖의 반가운 연락이 올 거예요","애쓴 일을 누군가 꼭 알아봐 줄 거예요","밥이 맛있고 속이 편한 한 해가 될 거예요","웃다가 눈물 나는 날이 자주 올 거예요","어렵던 일이 생각보다 쉽게 풀릴 거예요","좋은 사람이 곁에 오래 머물 거예요","지갑이 작년보다 든든해질 거예요","새로 시작한 일이 즐거운 습관이 될 거예요","온 가족이 건강한 한 해가 될 거예요","기다리던 소식이 봄보다 먼저 올 거예요","버스도 신호등도 딱 맞춰 와 줄 거예요","걱정하던 일은 대부분 일어나지 않을 거예요","작년의 내가 올해의 나를 자랑스러워할 거예요","찾던 물건이 꼭 필요할 때 나타날 거예요"];
+const LUCK=["미뤄 둔 여행을 떠나게 될 거예요","잠이 달고 아침이 가벼운 한 해가 될 거예요","뜻밖의 반가운 연락이 올 거예요","애쓴 일을 누군가 꼭 알아봐 줄 거예요","밥이 맛있고 속이 편한 한 해가 될 거예요","웃다가 눈물 나는 날이 자주 올 거예요","어렵던 일이 생각보다 쉽게 풀릴 거예요","좋은 사람이 곁에 오래 머물 거예요","지갑이 한결 든든해질 거예요","새로 시작한 일이 즐거운 습관이 될 거예요","온 가족이 건강한 한 해가 될 거예요","기다리던 소식이 봄보다 먼저 올 거예요","버스도 신호등도 딱 맞춰 와 줄 거예요","걱정하던 일은 대부분 일어나지 않을 거예요","스스로가 자랑스러운 날이 많을 거예요","찾던 물건이 꼭 필요할 때 나타날 거예요"];
 let bag=[];
 function luck(){document.body.classList.add("opened");if(!bag.length)bag=LUCK.map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]); // 다 뽑을 때까지 같은 덕담이 다시 나오지 않는다
-  const L=$("#luck");$("#luck b").textContent="올해는 "+bag.pop();L.hidden=false;[523,659,784,1047].forEach((f,i)=>pluck(f,i*.08,.2));
+  const L=$("#luck");$("#luck b").textContent="새해에는 "+bag.pop();L.hidden=false;[523,659,784,1047].forEach((f,i)=>pluck(f,i*.08,.2));
   if(!calm)L.animate([{opacity:0,transform:"translate(-50%,16vh) scale(.2)"},{opacity:1,transform:"translate(-50%,-56%) scale(1.04)",offset:.7},{}],{duration:520,easing:"ease-out"});
   $("#guide").textContent="한 번 더 누르면 다른 덕담이 나와요"}
 function party(){if(calm)return;const c=["#ff6d92","#ffd35f","#8dbff2","#bb9eeb","#8edcc2"];

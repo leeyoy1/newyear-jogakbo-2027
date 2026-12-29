@@ -45,34 +45,36 @@ footer{position:fixed;z-index:3;bottom:max(16px,env(safe-area-inset-bottom));lef
 #world,#yaw,.flap,#wall{transform-style:preserve-3d}
 #world{position:absolute;left:50%;top:50%;width:var(--W);height:var(--W);margin:calc(var(--W)/-2) 0 0 calc(var(--W)/-2);transition:transform 1.8s cubic-bezier(.45,.05,.25,1)}
 #yaw{position:absolute;inset:0;transition:transform .5s ease-out}
+.cloth.lining{box-shadow:0 0 0 1.5px #ff9db5}
 .cloth{position:absolute;width:var(--S);height:var(--S);left:calc((var(--W) - var(--S))/2);top:calc((var(--W) - var(--S))/2)}
 .lining{background:#ff9db5 radial-gradient(circle at 12px 12px,#fff8 0 3.5px,transparent 4.5px) 0 0/26px 26px}
-.flap{transition:transform 1.1s cubic-bezier(.45,.05,.3,1)}
+/* 접혀 있는 동안 날개는 카드보다 위에 뜬다. 아래에 두면 풀 때 카드가 뚫고 나와 번쩍인다 */
+.flap{transform:translateZ(3px) rotate3d(var(--ax),0deg);transition:transform 1.1s cubic-bezier(.45,.05,.3,1)}
 .flap>*{position:absolute;inset:0;width:100%;height:100%;clip-path:var(--c)}
 .flap svg{transform:translateZ(1.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.f1{--c:polygon(0 0,50% 50%,0 100%);transform-origin:0 50%}.f2{--c:polygon(100% 0,50% 50%,100% 100%);transform-origin:100% 50%}
-.f3{--c:polygon(0 0,100% 0,50% 50%);transform-origin:50% 0}.f4{--c:polygon(0 100%,100% 100%,50% 50%);transform-origin:50% 100%}
-.f2{transition-delay:.15s}.f3{transition-delay:.45s}.f4{transition-delay:.6s}
-.untied .f1{transform:rotateY(-180deg)}.untied .f2{transform:rotateY(180deg)}
-.untied .f3{transform:rotateX(180deg)}.untied .f4{transform:rotateX(-180deg)}
+.f1{--ax:0,1,0;--c:polygon(0 0,50% 50%,0 100%);transform-origin:0 50%}.f2{--ax:0,1,0;--c:polygon(100% 0,50% 50%,100% 100%);transform-origin:100% 50%}
+.f3{--ax:1,0,0;--c:polygon(0 0,100% 0,50% 50%);transform-origin:50% 0}.f4{--ax:1,0,0;--c:polygon(0 100%,100% 100%,50% 50%);transform-origin:50% 100%}
+.f1{transition-delay:.3s}.f2{transition-delay:.45s}.f3{transition-delay:.75s}.f4{transition-delay:.9s}
+.untied .f1{transform:translateZ(0) rotate3d(0,1,0,-180deg)}.untied .f2{transform:translateZ(0) rotate3d(0,1,0,180deg)}
+.untied .f3{transform:translateZ(0) rotate3d(1,0,0,180deg)}.untied .f4{transform:translateZ(0) rotate3d(1,0,0,-180deg)}
 
-#knot{position:absolute;left:50%;top:50%;width:62%;height:62%;margin:-31% 0 0 -31%;padding:0;border:0;background:none;box-shadow:none;transform:translateZ(6px)!important;transition:opacity .5s .25s}
+#knot{position:absolute;left:50%;top:50%;width:62%;height:62%;margin:-31% 0 0 -31%;padding:0;border:0;background:none;box-shadow:none;transform:translateZ(6px)!important;transition:opacity .25s .15s}
 #knot svg{width:100%;height:100%;overflow:visible;animation:sway 2.4s ease-in-out infinite}
-#knot .loop{transition:transform .5s ease-in;transform-origin:200px 200px}
+#knot .loop{transition:transform .35s ease-in;transform-origin:200px 200px}
 .untied #knot{opacity:0;pointer-events:none}
 .untied #knot .loop{transform:scale(.1)}
 @keyframes sway{50%{transform:scale(1.035)}}
 
 /* 카드: 벽은 바닥 위로 엎드려 있다가(-180도) 일어선다(-90도). 안의 그림 층도 같다 */
-#floor{position:absolute;inset:0;transform:translateZ(2px);opacity:0}
-.untied #floor{opacity:1}
-.lay,#wall{position:absolute;left:0;width:var(--W);height:calc(var(--W)*var(--h));top:calc(var(--W)*(var(--r) - var(--h)));transform-origin:50% 100%;transform:translateZ(3px) rotateX(-180deg);transition:transform 1.8s cubic-bezier(.4,0,.2,1),opacity .5s;pointer-events:none}
-.lay{opacity:0;transition-delay:.15s,.5s}
+#floor{position:absolute;inset:0;transform:translateZ(1px)}
+.lay,#wall{position:absolute;left:0;width:var(--W);height:calc(var(--W)*var(--h));top:calc(var(--W)*(var(--r) - var(--h)));transform-origin:50% 100%;transform:translateZ(1.5px) rotateX(-180deg);transition:transform 1.8s cubic-bezier(.4,0,.2,1),opacity .5s;pointer-events:none}
+/* 0이나 뒷면 숨김이면 보이는 순간에야 그리느라 멈칫한다. 보이지 않을 만큼만 남겨 미리 그리게 한다 */
+.lay{opacity:.004;transition-delay:.15s,.5s}
 .lay svg,#wall svg,#floor svg{display:block;width:100%;height:100%;overflow:visible}
-#wall{--r:0;--h:1;transform:translateZ(5px) rotateX(-180deg);opacity:0}
-.untied #wall{opacity:1;transition-delay:0s,0s}
-#wall>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-#cover{transform:rotateX(180deg)}
+#wall{--r:0;--h:1;transform:translateZ(2px) rotateX(-180deg)} /* opacity를 주면 입체가 납작해져 뒷면 하늘이 비친다 */
+#wall>*{position:absolute;inset:0}
+/* 하늘은 뒷면을 숨기지 않고 표지로 가린다. 까닭은 위와 같다 */
+#cover{transform:translateZ(-1px) rotateX(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .open #wall,.open .lay{transform:translateZ(3px) rotateX(-90deg)}
 .open .lay{opacity:1}
 /* 해가 뜨기 전에는 어둡다 */
@@ -299,11 +301,12 @@ async function wrap(){ // 맞춘 조각보 자리에 똑같은 크기의 입체 
   stage="wrap";show();await wait(450);
   const m=puz.getScreenCTM(),k=B*m.a,cx=m.e+(bx+B/2)*m.a,cy=m.f+(by+B/2)*m.d;
   world.style.transition="none";pose(cx-innerWidth/2,cy-innerHeight/2,k/(cssW()*1.1),0);world.offsetWidth;world.style.transition="";
-  $("#scene").classList.add("on");puz.style.opacity=0;setTimeout(()=>puz.hidden=true,300);puz.style.pointerEvents="none";
+  $("#scene").classList.add("on");await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); // 다 그려진 뒤에 퍼즐을 걷는다
+  puz.style.opacity=0;setTimeout(()=>puz.hidden=true,300);puz.style.pointerEvents="none";
   pose(0,0,1,0);say($("#title").textContent,"리본을 톡 눌러 풀어 주세요");stage="tied";
   if(quick)untie()}
 async function untie(){if(stage!="tied")return;stage="open";[392,523,659].forEach((f,i)=>pluck(f,i*.12,.2));$("#guide").textContent="";
-  world.classList.add("untied");await wait(1900);
+  world.classList.add("untied");await wait(2150);
   world.classList.add("open");tilt();await wait(1900);
   stage="sun";show("up");say("쉿, 해님이 아직 자요","해님을 위로 끌어 올려 깨워 주세요")}
 const tilt=()=>pose(0,cssW()*.48,1,72);
